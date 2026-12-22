@@ -53,3 +53,19 @@ fn cmd_handler(cmd: Result<ThreadCommand, RecvError>) -> Result<bool, ThreadErro
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn fails_when_channel_closes_without_stop_command() {
+        let (_cmd_sender, cmd_receiver) = broadcast::channel(1);
+        let (data_sender, data_receiver) = mpsc::unbounded_channel();
+        drop(data_sender);
+        assert!(matches!(
+            start(cmd_receiver, data_receiver).await,
+            Err(ThreadErrorCode::MpscUnboundChanRecvFail)
+        ));
+    }
+}
