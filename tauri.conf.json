@@ -1,12 +1,14 @@
 {
   "productName": "rust-template-tauri",
   "version": "0.1.0",
+  "mainBinaryName": "rust-template-tauri",
   "identifier": "com.rust-template.tauri",
   "build": {
     "beforeDevCommand": "npm run dev",
     "beforeBuildCommand": "npm run build",
     "devUrl": "http://localhost:5173",
-    "frontendDist": "./frontend/dist"
+    "frontendDist": "./frontend/dist",
+    "features": ["tauri"]
   },
   "app": {
     "windows": [

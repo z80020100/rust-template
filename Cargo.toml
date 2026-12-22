@@ -31,7 +31,7 @@ cargo-husky = { version = "1.5.0", default-features = false, features = ["user-h
 
 [[bin]]
 name = "rust-template-tauri"
-path = "src/bin/tauri/main.rs"
+# Do not set `path` because the Tauri CLI then fails to find the main binary
 required-features = ["tauri"]
 
 [features]

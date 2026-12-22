@@ -46,10 +46,11 @@ Opens a GUI window with the same producer-consumer demo. In debug builds the Dev
 
 ### Keep Tauri GUI Only
 
-1. Move `src/bin/tauri/main.rs` logic into `src/main.rs`
+1. Move `src/bin/rust-template-tauri/main.rs` logic into `src/main.rs`
 2. Delete `src/bin/`, `src/threads/` and `src/constant.rs`
 3. In `Cargo.toml`: remove `[features]` and `[[bin]]` sections. Change `tauri`, `serde_json` and `tauri-build` from optional to required
-4. Update CI to remove the default variant
+4. In `tauri.conf.json`: remove `features` from `build`
+5. Update CI to remove the default variant
 
 ## Build & Test Commands
 
@@ -93,7 +94,7 @@ This is a Rust application template built on **Tokio** async runtime with struct
 4. Enter Tokio multi-threaded runtime → spawn threads → wait for completion
 5. Map `Result` to `ExitCode` (success → 0, error → non-zero via `ErrorCode::as_u8()`)
 
-### Tauri GUI Startup Flow (`src/bin/tauri/main.rs`)
+### Tauri GUI Startup Flow (`src/bin/rust-template-tauri/main.rs`)
 
 1. Initialize logger with default TRACE level (console + file + event layer in debug)
 2. Load config from `configs/main.toml` and reconfigure logger
@@ -109,7 +110,7 @@ This is a Rust application template built on **Tokio** async runtime with struct
 - **`error`** — `ErrorCode` enum (errors only, no `Success` variant). `as_u8()` maps each variant to a non-zero exit code. `main()` returns `ExitCode` by mapping `Ok(()) → SUCCESS`, `Err(e) → e.as_u8()`. Thread functions return `Result<(), ThreadErrorCode>`.
 - **`threads`** — Thread management with `JoinSet`. Three demo threads: producer (sends i32 via MPSC), consumer (receives from MPSC), signal_handler (OS signals). All threads listen on a broadcast channel for `ThreadCommand::Stop`.
 - **`constant`** — Shared constants (e.g., broadcast channel capacity).
-- **`bin/tauri/commands`** — Tauri IPC commands (`start`, `stop`, `open_devtools`). Producer and consumer run as Tokio tasks controlled via `broadcast::channel` for stop signaling.
+- **`bin/rust-template-tauri/commands`** — Tauri IPC commands (`start`, `stop`, `open_devtools`). Producer and consumer run as Tokio tasks controlled via `broadcast::channel` for stop signaling.
 
 ### CLI Threading Pattern
 
