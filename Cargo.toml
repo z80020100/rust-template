@@ -28,6 +28,7 @@ tracing-subscriber = { version = "0.3.22", features = ["local-time"] }
 
 [dev-dependencies]
 cargo-husky = { version = "1.5.0", default-features = false, features = ["user-hooks"] }
+tokio = { version = "1.50.0", features = ["test-util"] }
 
 [[bin]]
 name = "rust-template-tauri"
