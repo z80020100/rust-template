@@ -302,3 +302,41 @@ impl Default for Logger {
         Self::new(Level::TRACE, Level::TRACE, file_path_prefix)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(enable: bool, level: &str) -> Result<LevelFilter, ErrorCode> {
+        Logger::parse_level_filter(&AppendersConfig {
+            enable,
+            level: level.into(),
+        })
+    }
+
+    #[test]
+    fn parses_valid_levels() {
+        for (level, filter) in [
+            ("error", LevelFilter::ERROR),
+            ("warn", LevelFilter::WARN),
+            ("info", LevelFilter::INFO),
+            ("debug", LevelFilter::DEBUG),
+            ("trace", LevelFilter::TRACE),
+        ] {
+            assert_eq!(parse(true, level).unwrap(), filter);
+        }
+    }
+
+    #[test]
+    fn fails_when_level_is_invalid() {
+        assert!(matches!(
+            parse(true, "invalid"),
+            Err(ErrorCode::LoggerLevelParseFail(_))
+        ));
+    }
+
+    #[test]
+    fn turns_off_when_disabled() {
+        assert_eq!(parse(false, "info").unwrap(), LevelFilter::OFF);
+    }
+}
