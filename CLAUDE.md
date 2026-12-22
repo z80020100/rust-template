@@ -20,7 +20,7 @@ A Rust application template with two modes: **CLI** and **Tauri GUI**. Both shar
 ### CLI
 
 ```bash
-cargo run
+cargo run --bin rust-template
 ```
 
 Runs a producer-consumer demo with signal handling. Reads config from `configs/main.toml`. Logs to stderr (console) and `log/` (rotating files).
@@ -41,27 +41,32 @@ Opens a GUI window with the same producer-consumer demo. In debug builds the Dev
 1. Delete `src/bin/`, `frontend/` and `tauri.conf.json`
 2. In `Cargo.toml`: remove the `[features]` section and `[[bin]]` section and optional dependencies (`tauri`, `serde_json`, `tauri-build`)
 3. In `build.rs`: remove the `#[cfg(feature = "tauri")]` block
-4. In `.cargo-husky/hooks/pre-commit`: remove the frontend check steps
-5. Update CI to remove the tauri variant
+4. In `src/logger.rs`: remove each `#[cfg(all(feature = "tauri", debug_assertions))]` item. Remove the `#[cfg(not(...))]` attribute but keep its block
+5. In `.cargo-husky/hooks/pre-commit`: remove the frontend check steps
+6. Update CI to remove the tauri variant
 
 ### Keep Tauri GUI Only
 
-1. Move `src/bin/rust-template-tauri/main.rs` logic into `src/main.rs`
+1. Move `main.rs` and `commands.rs` from `src/bin/rust-template-tauri/` to `src/`. This replaces the CLI `src/main.rs`
 2. Delete `src/bin/`, `src/threads/` and `src/constant.rs`
-3. In `Cargo.toml`: remove `[features]` and `[[bin]]` sections. Change `tauri`, `serde_json` and `tauri-build` from optional to required
-4. In `tauri.conf.json`: remove `features` from `build`
-5. Update CI to remove the default variant
+3. In `src/lib.rs`: remove the `constant`, `threads` and `tests` modules
+4. In `Cargo.toml`: remove `[features]` and `[[bin]]` sections. Change `tauri`, `serde_json` and `tauri-build` from optional to required
+5. In `build.rs`: remove the `#[cfg(feature = "tauri")]` attribute but keep the `tauri_build::build()` call
+6. In `src/logger.rs`: replace each `all(feature = "tauri", debug_assertions)` with `debug_assertions`
+7. In `tauri.conf.json`: remove `features` from `build`
+8. In `Makefile`: change the `tauri-dev` command to `cargo tauri dev`
+9. Update CI to remove the default variant and the `--features tauri` flags
 
 ## Build & Test Commands
 
 ```bash
-cargo build                # Debug build
-cargo build --release      # Release build
-cargo run                  # Run CLI
-cargo fmt --all -- --check # Check formatting
-cargo clippy --all-targets # Lint CLI
-cargo test                 # Run all tests
-cargo test <test_name>     # Run a single test
+cargo build                   # Debug build
+cargo build --release         # Release build
+cargo run --bin rust-template # Run CLI
+cargo fmt --all -- --check    # Check formatting
+cargo clippy --all-targets    # Lint CLI
+cargo test                    # Run all tests
+cargo test <test_name>        # Run a single test
 
 # Tauri GUI
 cargo clippy --all-targets --features tauri  # Lint with Tauri
