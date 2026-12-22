@@ -48,7 +48,7 @@ Opens a GUI window with the same producer-consumer demo. In debug builds the Dev
 ### Keep Tauri GUI Only
 
 1. Move `main.rs` and `commands.rs` from `src/bin/rust-template-tauri/` to `src/`. This replaces the CLI `src/main.rs`
-2. Delete `src/bin/`, `src/threads/` and `src/constant.rs`
+2. Delete `src/bin/`, `src/threads/`, `src/constant.rs` and `tests/threads.rs`
 3. In `src/lib.rs`: remove the `constant`, `threads` and `tests` modules
 4. In `Cargo.toml`: remove `[features]` and `[[bin]]` sections. Change `tauri`, `serde_json` and `tauri-build` from optional to required
 5. In `build.rs`: remove the `#[cfg(feature = "tauri")]` attribute but keep the `tauri_build::build()` call
