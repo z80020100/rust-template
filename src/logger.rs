@@ -141,7 +141,10 @@ impl Logger {
         // - https://github.com/time-rs/time/issues/293
         // - https://github.com/time-rs/time/blob/main/time/src/utc_offset.rs
         let utc_offset = UtcOffset::current_local_offset().unwrap_or(UtcOffset::UTC);
-        let timer = OffsetTime::new(utc_offset, format_description::parse(format).unwrap());
+        let timer = OffsetTime::new(
+            utc_offset,
+            format_description::parse_borrowed::<1>(format).unwrap(),
+        );
 
         let (file_level_filter, file_level_reload_handle) =
             reload::Layer::new(LevelFilter::from_level(file_level));
