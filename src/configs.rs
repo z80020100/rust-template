@@ -1,5 +1,5 @@
 // crates.io
-use config::Config;
+use config::{Config, Source};
 use serde::Deserialize;
 
 // This library
@@ -29,11 +29,15 @@ fn log_config_err(config_error: config::ConfigError) -> ErrorCode {
     error_code
 }
 
-pub fn init() -> Result<MainConfig, ErrorCode> {
+fn load(source: impl Source + Send + Sync + 'static) -> Result<MainConfig, ErrorCode> {
     Config::builder()
-        .add_source(config::File::with_name("configs/main.toml"))
+        .add_source(source)
         .build()
         .map_err(log_config_err)?
         .try_deserialize()
         .map_err(log_config_err)
+}
+
+pub fn init() -> Result<MainConfig, ErrorCode> {
+    load(config::File::with_name("configs/main.toml"))
 }
