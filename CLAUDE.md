@@ -6,7 +6,7 @@ A Rust application template with two modes: **CLI** and **Tauri GUI**. Both shar
 
 ## Prerequisites
 
-- Rust 1.85+ (edition 2024)
+- Rust 1.92+ (edition 2024)
 - Node.js LTS and npm (for Tauri GUI frontend)
 
 ### Tauri System Dependencies
