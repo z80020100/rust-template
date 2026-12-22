@@ -22,7 +22,10 @@ pub async fn start(
             _ = interval.tick() => {
                 counter += 1;
                 info!("Produce: {}", counter);
-                if let Err(err) = data_sender.send(counter) {
+                // A pending command means that the consumer stopped first
+                if let Err(err) = data_sender.send(counter)
+                    && cmd_receiver.is_empty()
+                {
                     let error_code = ThreadErrorCode::MpscUnboundChanI32SendFail(err);
                     error!("{}", error_code);
                     return Err(error_code);
@@ -51,5 +54,34 @@ fn cmd_handler(cmd: Result<ThreadCommand, RecvError>) -> Result<bool, ThreadErro
             error!("{}", error_code);
             Err(error_code)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Paused time makes the first tick ready at once
+    #[tokio::test(start_paused = true)]
+    async fn stops_cleanly_when_consumer_stops_first() {
+        // Repeat because select! picks a ready branch at random
+        for _ in 0..100 {
+            let (cmd_sender, cmd_receiver) = broadcast::channel(1);
+            let (data_sender, data_receiver) = mpsc::unbounded_channel();
+            cmd_sender.send(ThreadCommand::Stop).unwrap();
+            drop(data_receiver);
+            assert!(start(cmd_receiver, data_sender).await.is_ok());
+        }
+    }
+
+    #[tokio::test]
+    async fn fails_when_channel_closes_without_stop_command() {
+        let (_cmd_sender, cmd_receiver) = broadcast::channel(1);
+        let (data_sender, data_receiver) = mpsc::unbounded_channel();
+        drop(data_receiver);
+        assert!(matches!(
+            start(cmd_receiver, data_sender).await,
+            Err(ThreadErrorCode::MpscUnboundChanI32SendFail(_))
+        ));
     }
 }
