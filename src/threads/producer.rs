@@ -84,4 +84,17 @@ mod tests {
             Err(ThreadErrorCode::MpscUnboundChanI32SendFail(_))
         ));
     }
+
+    #[test]
+    fn cmd_handler_ends_loop_on_stop_command() {
+        assert!(!cmd_handler(Ok(ThreadCommand::Stop)).unwrap());
+    }
+
+    #[test]
+    fn cmd_handler_fails_on_receive_error() {
+        assert!(matches!(
+            cmd_handler(Err(RecvError::Closed)),
+            Err(ThreadErrorCode::MpmcChanRecvFail(RecvError::Closed))
+        ));
+    }
 }
