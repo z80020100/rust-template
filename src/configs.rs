@@ -1,3 +1,6 @@
+// Standard
+use std::path::Path;
+
 // crates.io
 use config::{Config, Source};
 use serde::Deserialize;
@@ -5,6 +8,8 @@ use serde::Deserialize;
 // This library
 use crate::error::ErrorCode;
 use crate::logger::*; // debug, error, info, trace, warn
+
+pub const DEFAULT_PATH: &str = "configs/main.toml";
 
 #[derive(Debug, Deserialize)]
 pub struct MainConfig {
@@ -38,8 +43,8 @@ fn load(source: impl Source + Send + Sync + 'static) -> Result<MainConfig, Error
         .map_err(log_config_err)
 }
 
-pub fn init() -> Result<MainConfig, ErrorCode> {
-    load(config::File::with_name("configs/main.toml"))
+pub fn init(path: &Path) -> Result<MainConfig, ErrorCode> {
+    load(config::File::from(path))
 }
 
 #[cfg(test)]
@@ -49,7 +54,7 @@ mod tests {
 
     #[test]
     fn init_loads_repo_config() {
-        assert!(init().is_ok());
+        assert!(init(Path::new(DEFAULT_PATH)).is_ok());
     }
 
     #[test]

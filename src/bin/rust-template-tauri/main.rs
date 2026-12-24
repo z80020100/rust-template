@@ -2,10 +2,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 // Standard
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 // crates.io
-use tauri::{Emitter, Listener, Manager};
+use tauri::utils::platform;
+use tauri::{Context, Emitter, Env, Listener, Manager};
 
 // Custom library
 use rust_template::configs;
@@ -13,12 +15,34 @@ use rust_template::logger::*; // debug, error, info, trace, warn
 
 mod commands;
 
+/// Returns the config path and the log directory
+fn resolve_paths(context: &Context) -> (PathBuf, PathBuf) {
+    if tauri::is_dev() {
+        return (configs::DEFAULT_PATH.into(), DEFAULT_LOG_DIR.into());
+    }
+    // An unbundled binary can have no resource directory and then uses the working directory
+    let resource_dir =
+        platform::resource_dir(context.package_info(), &Env::default()).unwrap_or_default();
+    // The logger starts before the app so this repeats the rules of `app_log_dir()`
+    let identifier = &context.config().identifier;
+    let log_dir = if cfg!(target_os = "macos") {
+        let home_dir = dirs::home_dir().unwrap();
+        home_dir.join("Library/Logs").join(identifier)
+    } else {
+        let data_dir = dirs::data_local_dir().unwrap();
+        data_dir.join(identifier).join("logs")
+    };
+    (resource_dir.join(configs::DEFAULT_PATH), log_dir)
+}
+
 fn main() -> ExitCode {
-    let mut logger = Logger::default();
+    let context = tauri::generate_context!();
+    let (config_path, log_dir) = resolve_paths(&context);
+    let mut logger = Logger::in_dir(&log_dir);
     let _guard = logger.get_guard();
     let app_info = format!("{} v{}", env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION"));
     info!("Start {}", app_info);
-    let result: Result<(), u8> = configs::init()
+    let result = configs::init(&config_path)
         .map_err(|e| e.as_u8())
         .and_then(|main_config| {
             debug!("Loaded config: \n{:#?}", main_config);
@@ -62,7 +86,7 @@ fn main() -> ExitCode {
                     }
                     Ok(())
                 })
-                .run(tauri::generate_context!())
+                .run(context)
                 .map_err(|e| {
                     error!("Tauri runtime error: {}", e);
                     10u8 // ErrorCode uses 1-3 and ThreadErrorCode uses 4-9

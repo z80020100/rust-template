@@ -1,7 +1,7 @@
 // Standard
 use std::io;
 use std::panic;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
 // crates.io
@@ -22,6 +22,8 @@ use tracing_subscriber::{
 // This library
 use crate::configs::{AppendersConfig, LoggerConfig};
 use crate::error::ErrorCode;
+
+pub const DEFAULT_LOG_DIR: &str = "log";
 
 // Type-erased reload handle to avoid deeply nested generic types
 trait LevelFilterReloader: Send + Sync {
@@ -116,14 +118,14 @@ pub struct Logger {
     console_level_reload_handle: Box<dyn LevelFilterReloader>,
     pub file_enable: bool,
     pub file_level: Level,
-    pub file_path_prefix: String,
+    pub file_path_prefix: PathBuf,
     file_level_reload_handle: Box<dyn LevelFilterReloader>,
     pub utc_offset: UtcOffset,
     event_receiver: Option<tokio_mpsc::UnboundedReceiver<LogRecord>>,
 }
 
 impl Logger {
-    pub fn new(console_level: Level, file_level: Level, file_path_prefix: String) -> Self {
+    pub fn new(console_level: Level, file_level: Level, file_path_prefix: PathBuf) -> Self {
         let format = "[year]-[month]-[day] [hour]:[minute]:[second].[subsecond digits:3]";
         // UtcOffset::current_local_offset() may fail on Unix/Linux in multi-threaded
         // processes. The `time` crate (since 0.3.9) returns Err(IndeterminateOffset)
@@ -148,8 +150,8 @@ impl Logger {
 
         let (file_level_filter, file_level_reload_handle) =
             reload::Layer::new(LevelFilter::from_level(file_level));
-        let directory = Path::new(&file_path_prefix).parent().unwrap();
-        let file_name_prefix = Path::new(&file_path_prefix).file_name().unwrap();
+        let directory = file_path_prefix.parent().unwrap();
+        let file_name_prefix = file_path_prefix.file_name().unwrap();
         let file_appender = rolling::daily(directory, file_name_prefix);
         let (non_blocking_appender, guard) = non_blocking(file_appender);
         let file_layer = fmt::layer()
@@ -213,11 +215,16 @@ impl Logger {
             console_level = logger.console_level.to_string(),
             file_enable = logger.file_enable,
             file_level = logger.file_level.to_string(),
-            file_path_prefix = logger.file_path_prefix.as_str(),
+            file_path_prefix = ?logger.file_path_prefix,
             utc_offset = logger.utc_offset_str(),
             "Logger initialized:"
         );
         logger
+    }
+
+    pub fn in_dir(log_dir: &Path) -> Self {
+        let file_name = format!("{}.log", env!("CARGO_PKG_NAME")).replace('-', "_");
+        Self::new(Level::TRACE, Level::TRACE, log_dir.join(file_name))
     }
 
     pub fn get_guard(&self) -> &non_blocking::WorkerGuard {
@@ -259,7 +266,7 @@ impl Logger {
             console_level = new_console_level.to_string(),
             file_enable = logger_config.file.enable,
             file_level = new_file_level.to_string(),
-            file_path_prefix = self.file_path_prefix.as_str(),
+            file_path_prefix = ?self.file_path_prefix,
             utc_offset = self.utc_offset_str(),
             "Logger reconfiguring:"
         );
@@ -293,13 +300,6 @@ impl Logger {
         self.file_level = new_file_level;
 
         Ok(())
-    }
-}
-
-impl Default for Logger {
-    fn default() -> Self {
-        let file_path_prefix = format!("log/{}.log", env!("CARGO_PKG_NAME")).replace('-', "_");
-        Self::new(Level::TRACE, Level::TRACE, file_path_prefix)
     }
 }
 

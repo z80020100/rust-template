@@ -1,5 +1,6 @@
 // Standard
 use std::future::Future;
+use std::path::Path;
 use std::time::Duration;
 
 // crates.io
@@ -47,9 +48,9 @@ impl Default for ThreadsConfig {
 }
 
 impl ThreadsConfig {
-    pub fn load() -> Self {
+    pub fn load(path: &Path) -> Self {
         Config::builder()
-            .add_source(config::File::with_name("configs/main.toml"))
+            .add_source(config::File::from(path))
             .build()
             .ok()
             .and_then(|c| match c.get::<Self>("threads") {
