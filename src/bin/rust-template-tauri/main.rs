@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 // Standard
+use std::path::Path;
 use std::process::ExitCode;
 
 // crates.io
@@ -14,11 +15,11 @@ use rust_template::logger::*; // debug, error, info, trace, warn
 mod commands;
 
 fn main() -> ExitCode {
-    let mut logger = Logger::default();
+    let mut logger = Logger::in_dir(Path::new(DEFAULT_LOG_DIR));
     let _guard = logger.get_guard();
     let app_info = format!("{} v{}", env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION"));
     info!("Start {}", app_info);
-    let result: Result<(), u8> = configs::init()
+    let result = configs::init(Path::new(configs::DEFAULT_PATH))
         .map_err(|e| e.as_u8())
         .and_then(|main_config| {
             debug!("Loaded config: \n{:#?}", main_config);

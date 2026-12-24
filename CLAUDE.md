@@ -110,8 +110,8 @@ This is a Rust application template built on **Tokio** async runtime with struct
 
 ### Module Overview
 
-- **`configs`** — Loads `MainConfig` from TOML via `config` + `serde`. Config path is relative to the working directory.
-- **`logger`** — Dual-output logger (stderr console with ANSI colors + daily rotating file in `log/`). Both output levels are independently reloadable at runtime via `reconfig()`. The `WorkerGuard` must be held alive in `main()`. In debug builds with the `tauri` feature an `EventLayer` sends `LogRecord` structs via `tokio::sync::mpsc` for WebView forwarding.
+- **`configs`** — Loads `MainConfig` from TOML via `config` + `serde`. The caller passes the config path.
+- **`logger`** — Dual-output logger (stderr console with ANSI colors + daily rotating file in the log directory that the caller passes). Both output levels are independently reloadable at runtime via `reconfig()`. The `WorkerGuard` must be held alive in `main()`. In debug builds with the `tauri` feature an `EventLayer` sends `LogRecord` structs via `tokio::sync::mpsc` for WebView forwarding.
 - **`error`** — `ErrorCode` enum (errors only, no `Success` variant). `as_u8()` maps each variant to a non-zero exit code. `main()` returns `ExitCode` by mapping `Ok(()) → SUCCESS`, `Err(e) → e.as_u8()`. Thread functions return `Result<(), ThreadErrorCode>`.
 - **`threads`** — Thread management with `JoinSet`. Three demo threads: producer (sends i32 via MPSC), consumer (receives from MPSC), signal_handler (OS signals). All threads listen on a broadcast channel for `ThreadCommand::Stop`.
 - **`constant`** — Shared constants (e.g., broadcast channel capacity).

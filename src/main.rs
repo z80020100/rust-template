@@ -1,4 +1,5 @@
 // Standard
+use std::path::Path;
 use std::process::ExitCode;
 
 // crates.io
@@ -29,16 +30,17 @@ fn main() -> ExitCode {
      * WorkerGuard should be assigned in the main function or whatever the entrypoint of the program is
      * This will ensure that the guard will be dropped during an unwinding or when main exits successfully
      */
-    let mut logger = Logger::default();
+    let config_path = Path::new(configs::DEFAULT_PATH);
+    let mut logger = Logger::in_dir(Path::new(DEFAULT_LOG_DIR));
     let _ground = logger.get_guard();
     let app_info = format!("{} v{}", env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION"));
     info!("Start {}", app_info);
-    let result: Result<(), u8> = configs::init()
+    let result = configs::init(config_path)
         .map_err(|e| e.as_u8())
         .and_then(|main_config| {
             debug!("Loaded config: \n{:#?}", main_config);
             logger.reconfig(main_config.logger).map_err(|e| e.as_u8())?;
-            let threads_config = threads::ThreadsConfig::load();
+            let threads_config = threads::ThreadsConfig::load(config_path);
             runtime::Builder::new_multi_thread()
                 .enable_all()
                 .build()
