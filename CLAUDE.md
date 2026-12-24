@@ -41,12 +41,14 @@ make tauri-build   # Production build
 
 Opens a GUI window with the same producer-consumer demo. In debug builds the DevTools button and backend log forwarding to the browser console are available.
 
+`make tauri-dev` uses the same default paths as the CLI. A production build reads the bundled `configs/main.toml` and writes logs to the log directory of the operating system. On macOS that is `~/Library/Logs/com.rust-template.tauri`.
+
 ## Fork Simplification
 
 ### Keep CLI Only
 
 1. Delete `src/bin/`, `frontend/` and `tauri.conf.json`
-2. In `Cargo.toml`: remove the `[features]` section and `[[bin]]` section and optional dependencies (`tauri`, `serde_json`, `tauri-build`)
+2. In `Cargo.toml`: remove the `[features]` section and `[[bin]]` section and optional dependencies (`tauri`, `serde_json`, `dirs`, `tauri-build`)
 3. In `build.rs`: remove the `#[cfg(feature = "tauri")]` block
 4. In `src/logger.rs`: remove each `#[cfg(all(feature = "tauri", debug_assertions))]` item. Remove the `#[cfg(not(...))]` attribute but keep its block
 5. In `.cargo-husky/hooks/pre-commit`: remove the frontend check steps
@@ -57,7 +59,7 @@ Opens a GUI window with the same producer-consumer demo. In debug builds the Dev
 1. Move `main.rs` and `commands.rs` from `src/bin/rust-template-tauri/` to `src/`. This replaces the CLI `src/main.rs`
 2. Delete `src/bin/`, `src/threads/`, `src/constant.rs` and `tests/`
 3. In `src/lib.rs`: remove the `constant`, `threads` and `tests` modules
-4. In `Cargo.toml`: remove `[features]` and `[[bin]]` sections. Change `tauri`, `serde_json` and `tauri-build` from optional to required. Remove `clap`
+4. In `Cargo.toml`: remove `[features]` and `[[bin]]` sections. Change `tauri`, `serde_json`, `dirs` and `tauri-build` from optional to required. Remove `clap`
 5. In `build.rs`: remove the `#[cfg(feature = "tauri")]` attribute but keep the `tauri_build::build()` call
 6. In `src/logger.rs`: replace each `all(feature = "tauri", debug_assertions)` with `debug_assertions`
 7. In `tauri.conf.json`: remove `features` from `build`
@@ -109,12 +111,13 @@ This is a Rust application template built on **Tokio** async runtime with struct
 
 ### Tauri GUI Startup Flow (`src/bin/rust-template-tauri/main.rs`)
 
-1. Initialize logger with default TRACE level (console + file + event layer in debug)
-2. Load config from `configs/main.toml` and reconfigure logger
-3. Take the event log receiver from the logger
-4. Build Tauri app: register IPC commands and set up the main window
-5. In `.setup()`: set dynamic window title and spawn a log-forwarding task with a oneshot handshake (waits for frontend `log-ready` signal before emitting)
-6. Map `Result` to `ExitCode`
+1. Resolve the config path and the log directory. They differ between dev and production builds
+2. Initialize logger with default TRACE level (console + file + event layer in debug)
+3. Load config and reconfigure logger
+4. Take the event log receiver from the logger
+5. Build Tauri app: register IPC commands and set up the main window
+6. In `.setup()`: set dynamic window title and spawn a log-forwarding task with a oneshot handshake (waits for frontend `log-ready` signal before emitting)
+7. Map `Result` to `ExitCode`
 
 ### Module Overview
 

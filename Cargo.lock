@@ -2602,6 +2602,7 @@ dependencies = [
  "cfg-if",
  "clap",
  "config",
+ "dirs",
  "parse-display",
  "serde",
  "serde_json",
