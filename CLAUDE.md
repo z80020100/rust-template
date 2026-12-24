@@ -25,6 +25,13 @@ cargo run --bin rust-template
 
 Runs a producer-consumer demo with signal handling. Reads config from `configs/main.toml`. Logs to stderr (console) and `log/` (rotating files).
 
+Both default paths are relative to the working directory. Set them to run the CLI from another directory. An argument overrides an environment variable.
+
+| Argument | Environment variable | Default |
+|----------|----------------------|---------|
+| `--config <path>` | `APP_CONFIG_PATH` | `configs/main.toml` |
+| `--log-dir <path>` | `APP_LOG_DIR` | `log` |
+
 ### Tauri GUI
 
 ```bash
@@ -48,9 +55,9 @@ Opens a GUI window with the same producer-consumer demo. In debug builds the Dev
 ### Keep Tauri GUI Only
 
 1. Move `main.rs` and `commands.rs` from `src/bin/rust-template-tauri/` to `src/`. This replaces the CLI `src/main.rs`
-2. Delete `src/bin/`, `src/threads/`, `src/constant.rs` and `tests/threads.rs`
+2. Delete `src/bin/`, `src/threads/`, `src/constant.rs` and `tests/`
 3. In `src/lib.rs`: remove the `constant`, `threads` and `tests` modules
-4. In `Cargo.toml`: remove `[features]` and `[[bin]]` sections. Change `tauri`, `serde_json` and `tauri-build` from optional to required
+4. In `Cargo.toml`: remove `[features]` and `[[bin]]` sections. Change `tauri`, `serde_json` and `tauri-build` from optional to required. Remove `clap`
 5. In `build.rs`: remove the `#[cfg(feature = "tauri")]` attribute but keep the `tauri_build::build()` call
 6. In `src/logger.rs`: replace each `all(feature = "tauri", debug_assertions)` with `debug_assertions`
 7. In `tauri.conf.json`: remove `features` from `build`
@@ -93,11 +100,12 @@ This is a Rust application template built on **Tokio** async runtime with struct
 
 ### CLI Startup Flow (`src/main.rs`)
 
-1. Initialize logger with default TRACE level (console + file)
-2. Load config from `configs/main.toml`
-3. Reconfigure logger levels from loaded config
-4. Enter Tokio multi-threaded runtime → spawn threads → wait for completion
-5. Map `Result` to `ExitCode` (success → 0, error → non-zero via `ErrorCode::as_u8()`)
+1. Parse the config path and the log directory from arguments and environment variables
+2. Initialize logger with default TRACE level (console + file)
+3. Load config
+4. Reconfigure logger levels from loaded config
+5. Enter Tokio multi-threaded runtime → spawn threads → wait for completion
+6. Map `Result` to `ExitCode` (success → 0, error → non-zero via `ErrorCode::as_u8()`)
 
 ### Tauri GUI Startup Flow (`src/bin/rust-template-tauri/main.rs`)
 
